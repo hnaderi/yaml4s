@@ -10,12 +10,12 @@ ThisBuild / githubWorkflowBuildMatrixFailFast := Some(false)
 ThisBuild / tlSiteJavaVersion := LTSJava
 ThisBuild / githubWorkflowOSes := Seq(
   "ubuntu-24.04",
-  // "windows-2025", // windows is still a pain to build for, if anyone wants it, give a PR
+  "windows-latest",
   "macos-latest"
 )
 
 ThisBuild / githubWorkflowBuildMatrixExclusions ++= githubWorkflowOSes.value
-  .filter(_ != "ubuntu-latest")
+  .filter(!_.startsWith("ubuntu"))
   .flatMap(os =>
     Seq(
       MatrixExclude(Map("project" -> "rootJS", "os" -> os)),
@@ -38,8 +38,9 @@ ThisBuild / githubWorkflowJobSetup ++= Seq(
   ),
   WorkflowStep.Run(
     List(
-      "vcpkg integrate install",
-      "vcpkg install --triplet x64-windows libyaml"
+      "choco install llvm --version=22.1.0 -y",
+      "vcpkg install --triplet x64-windows libyaml",
+      """echo 'C:\vcpkg\installed\x64-windows\bin' >> "$GITHUB_PATH""""
     ),
     name = Some("Install libyaml (windows)"),
     cond =

@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest]
+        os: [ubuntu-24.04, windows-latest, macos-latest]
         scala: [3, 2.13, 2.12]
         java: [temurin@17, temurin@21, temurin@25]
         project: [rootJS, rootJVM, rootNative]
@@ -50,9 +50,9 @@ jobs:
           - project: rootNative
             java: temurin@25
           - project: rootJS
-            os: ubuntu-24.04
+            os: windows-latest
           - project: rootJVM
-            os: ubuntu-24.04
+            os: windows-latest
           - project: rootJS
             os: macos-latest
           - project: rootJVM
@@ -60,6 +60,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
+      - name: Ignore line ending differences in git
+        if: contains(runner.os, 'windows')
+        shell: bash
+        run: git config --global core.autocrlf false
+
       - name: Checkout current branch (full)
         uses: actions/checkout@v6
         with:
@@ -79,6 +84,7 @@ jobs:
 
       - name: sbt update
         if: matrix.java == 'temurin@17' && steps.setup-java-temurin-17.outputs.cache-hit == 'false'
+        shell: bash
         run: sbt +update
 
       - name: Setup Java (temurin@21)
@@ -92,6 +98,7 @@ jobs:
 
       - name: sbt update
         if: matrix.java == 'temurin@21' && steps.setup-java-temurin-21.outputs.cache-hit == 'false'
+        shell: bash
         run: sbt +update
 
       - name: Setup Java (temurin@25)
@@ -105,56 +112,70 @@ jobs:
 
       - name: sbt update
         if: matrix.java == 'temurin@25' && steps.setup-java-temurin-25.outputs.cache-hit == 'false'
+        shell: bash
         run: sbt +update
 
       - name: Install libyaml (ubuntu)
         if: startsWith(matrix.os, 'ubuntu') && matrix.project == 'rootNative'
+        shell: bash
         run: |
           sudo apt-get update
           sudo apt-get install libyaml-dev
 
       - name: Install libyaml (macos)
         if: startsWith(matrix.os, 'macos') && matrix.project == 'rootNative'
+        shell: bash
         run: brew install libyaml
 
       - name: Install libyaml (windows)
         if: startsWith(matrix.os, 'windows') && matrix.project == 'rootNative'
+        shell: bash
         run: |
-          vcpkg integrate install
+          choco install llvm --version=22.1.0 -y
           vcpkg install --triplet x64-windows libyaml
+          echo 'C:\vcpkg\installed\x64-windows\bin' >> "$GITHUB_PATH"
 
       - name: Check that workflows are up to date
+        shell: bash
         run: sbt githubWorkflowCheck
 
       - name: Check headers and formatting
         if: matrix.java == 'temurin@17' && matrix.os == 'ubuntu-24.04'
+        shell: bash
         run: sbt 'project ${{ matrix.project }}' '++ ${{ matrix.scala }}' headerCheckAll scalafmtCheckAll 'project /' scalafmtSbtCheck
 
       - name: scalaJSLink
         if: matrix.project == 'rootJS'
+        shell: bash
         run: sbt 'project ${{ matrix.project }}' '++ ${{ matrix.scala }}' Test/scalaJSLinkerResult
 
       - name: nativeLink
         if: matrix.project == 'rootNative'
+        shell: bash
         run: sbt 'project ${{ matrix.project }}' '++ ${{ matrix.scala }}' Test/nativeLink
 
       - name: Test
+        shell: bash
         run: sbt 'project ${{ matrix.project }}' '++ ${{ matrix.scala }}' test
 
       - name: Check binary compatibility
         if: matrix.java == 'temurin@17' && matrix.os == 'ubuntu-24.04'
+        shell: bash
         run: sbt 'project ${{ matrix.project }}' '++ ${{ matrix.scala }}' mimaReportBinaryIssues
 
       - name: Generate API documentation
         if: matrix.java == 'temurin@17' && matrix.os == 'ubuntu-24.04'
+        shell: bash
         run: sbt 'project ${{ matrix.project }}' '++ ${{ matrix.scala }}' doc
 
       - name: Make target directories
         if: github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')
+        shell: bash
         run: mkdir -p modules/json4s/.js/target modules/backend/native/target modules/circe/.jvm/target unidocs/target modules/core/.native/target modules/backend/jvm/target modules/jsyaml/.js/target modules/json4s/.native/target modules/core/.js/target modules/libyaml/.native/target modules/circe/.js/target modules/spray-json/.jvm/target modules/play-json/.jvm/target modules/core/.jvm/target modules/snake/.jvm/target modules/circe/.native/target modules/zio-json/.js/target modules/json4s/.jvm/target modules/zio-json/.jvm/target modules/backend/js/target project/target
 
       - name: Compress target directories
         if: github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')
+        shell: bash
         run: tar cf targets.tar modules/json4s/.js/target modules/backend/native/target modules/circe/.jvm/target unidocs/target modules/core/.native/target modules/backend/jvm/target modules/jsyaml/.js/target modules/json4s/.native/target modules/core/.js/target modules/libyaml/.native/target modules/circe/.js/target modules/spray-json/.jvm/target modules/play-json/.jvm/target modules/core/.jvm/target modules/snake/.jvm/target modules/circe/.native/target modules/zio-json/.js/target modules/json4s/.jvm/target modules/zio-json/.jvm/target modules/backend/js/target project/target
 
       - name: Upload target directories
@@ -174,6 +195,10 @@ jobs:
         java: [temurin@17]
     runs-on: ${{ matrix.os }}
     steps:
+      - name: Ignore line ending differences in git
+        if: contains(runner.os, 'windows')
+        run: git config --global core.autocrlf false
+
       - name: Checkout current branch (full)
         uses: actions/checkout@v6
         with:
@@ -234,8 +259,29 @@ jobs:
       - name: Install libyaml (windows)
         if: startsWith(matrix.os, 'windows') && matrix.project == 'rootNative'
         run: |
-          vcpkg integrate install
+          choco install llvm --version=22.1.0 -y
           vcpkg install --triplet x64-windows libyaml
+          echo 'C:\vcpkg\installed\x64-windows\bin' >> "$GITHUB_PATH"
+
+      - name: Download target directories (3, rootJS)
+        uses: actions/download-artifact@v6
+        with:
+          name: target-${{ matrix.os }}-${{ matrix.java }}-3-rootJS
+
+      - name: Inflate target directories (3, rootJS)
+        run: |
+          tar xf targets.tar
+          rm targets.tar
+
+      - name: Download target directories (3, rootJVM)
+        uses: actions/download-artifact@v6
+        with:
+          name: target-${{ matrix.os }}-${{ matrix.java }}-3-rootJVM
+
+      - name: Inflate target directories (3, rootJVM)
+        run: |
+          tar xf targets.tar
+          rm targets.tar
 
       - name: Download target directories (3, rootNative)
         uses: actions/download-artifact@v6
@@ -247,12 +293,52 @@ jobs:
           tar xf targets.tar
           rm targets.tar
 
+      - name: Download target directories (2.13, rootJS)
+        uses: actions/download-artifact@v6
+        with:
+          name: target-${{ matrix.os }}-${{ matrix.java }}-2.13-rootJS
+
+      - name: Inflate target directories (2.13, rootJS)
+        run: |
+          tar xf targets.tar
+          rm targets.tar
+
+      - name: Download target directories (2.13, rootJVM)
+        uses: actions/download-artifact@v6
+        with:
+          name: target-${{ matrix.os }}-${{ matrix.java }}-2.13-rootJVM
+
+      - name: Inflate target directories (2.13, rootJVM)
+        run: |
+          tar xf targets.tar
+          rm targets.tar
+
       - name: Download target directories (2.13, rootNative)
         uses: actions/download-artifact@v6
         with:
           name: target-${{ matrix.os }}-${{ matrix.java }}-2.13-rootNative
 
       - name: Inflate target directories (2.13, rootNative)
+        run: |
+          tar xf targets.tar
+          rm targets.tar
+
+      - name: Download target directories (2.12, rootJS)
+        uses: actions/download-artifact@v6
+        with:
+          name: target-${{ matrix.os }}-${{ matrix.java }}-2.12-rootJS
+
+      - name: Inflate target directories (2.12, rootJS)
+        run: |
+          tar xf targets.tar
+          rm targets.tar
+
+      - name: Download target directories (2.12, rootJVM)
+        uses: actions/download-artifact@v6
+        with:
+          name: target-${{ matrix.os }}-${{ matrix.java }}-2.12-rootJVM
+
+      - name: Inflate target directories (2.12, rootJVM)
         run: |
           tar xf targets.tar
           rm targets.tar
@@ -300,6 +386,10 @@ jobs:
         java: [temurin@17]
     runs-on: ${{ matrix.os }}
     steps:
+      - name: Ignore line ending differences in git
+        if: contains(runner.os, 'windows')
+        run: git config --global core.autocrlf false
+
       - name: Checkout current branch (full)
         uses: actions/checkout@v6
         with:
@@ -360,8 +450,9 @@ jobs:
       - name: Install libyaml (windows)
         if: startsWith(matrix.os, 'windows') && matrix.project == 'rootNative'
         run: |
-          vcpkg integrate install
+          choco install llvm --version=22.1.0 -y
           vcpkg install --triplet x64-windows libyaml
+          echo 'C:\vcpkg\installed\x64-windows\bin' >> "$GITHUB_PATH"
 
       - name: Submit Dependencies
         uses: scalacenter/sbt-dependency-submission@v2
@@ -413,6 +504,10 @@ jobs:
         java: [temurin@25]
     runs-on: ${{ matrix.os }}
     steps:
+      - name: Ignore line ending differences in git
+        if: contains(runner.os, 'windows')
+        run: git config --global core.autocrlf false
+
       - name: Checkout current branch (full)
         uses: actions/checkout@v6
         with:
@@ -473,8 +568,9 @@ jobs:
       - name: Install libyaml (windows)
         if: startsWith(matrix.os, 'windows') && matrix.project == 'rootNative'
         run: |
-          vcpkg integrate install
+          choco install llvm --version=22.1.0 -y
           vcpkg install --triplet x64-windows libyaml
+          echo 'C:\vcpkg\installed\x64-windows\bin' >> "$GITHUB_PATH"
 
       - name: Generate site
         run: sbt docs/tlSite
