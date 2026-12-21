@@ -29,7 +29,8 @@ favorite JSON library and you don't need to learn something new or deal with com
   <img src="./docs/meme.jpg" alt="Angel tells a man: It says you should be in hell, but since you were a YAML engineer, we will consider that as time served." />
 </p>
 
-YAML can easily be the worst serialization format you may encounter in your career, but it's life and we need to do shit sometimes!  
+~~YAML can easily be the worst serialization format you may encounter in your career, but it's life and we need to do shit sometimes!~~ (<2026)  
+I miss the times when YAML was one of the worst things happened to the computing industry, but anyway! (>2026)  
 This library is a pragmatic solution that tries to empower the scala ecosystem and all of its tribes by adding the YAML support to other existing libraries.  
 If all you want is reading and writing YAML, with complete spec support, without trying to implement it from scratch in Scala, this library is the perfect fit.
 
