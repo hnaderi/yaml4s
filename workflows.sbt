@@ -1,12 +1,16 @@
 // This is a huge build matrix! so it's better to find problems rather than failing prematurely.
-val PrimaryJava = JavaSpec.temurin("11")
-val LTSJava = JavaSpec.temurin("17")
-ThisBuild / githubWorkflowJavaVersions := Seq(PrimaryJava, LTSJava)
+val PrimaryJava = JavaSpec.temurin("17")
+val LTSJava = JavaSpec.temurin("25")
+ThisBuild / githubWorkflowJavaVersions := Seq(
+  PrimaryJava,
+  JavaSpec.temurin("21"),
+  LTSJava
+)
 ThisBuild / githubWorkflowBuildMatrixFailFast := Some(false)
 ThisBuild / tlSiteJavaVersion := LTSJava
 ThisBuild / githubWorkflowOSes := Seq(
-  "ubuntu-latest",
-  // "windows-2022", // disable for now, there is some linking problem
+  "ubuntu-24.04",
+  // "windows-2025", // windows is still a pain to build for, if anyone wants it, give a PR
   "macos-latest"
 )
 

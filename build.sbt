@@ -11,6 +11,7 @@ ThisBuild / developers := List(
   tlGitHubDev("hnaderi", "Hossein Naderi")
 )
 
+ThisBuild / tlJdkRelease := Some(17)
 ThisBuild / tlSitePublishBranch := Some("main")
 ThisBuild / tlCiReleaseBranches := Seq("main")
 ThisBuild / tlFatalWarnings := false
