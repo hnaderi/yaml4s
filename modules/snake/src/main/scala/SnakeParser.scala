@@ -172,20 +172,22 @@ private[yaml4s] trait SnakeParser extends Parser {
     } else {
       node match {
         case mapping: MappingNode =>
-          flattener
-            .flatten(mapping)
-            .getValue
-            .asScala
-            .foldLeft[Either[ParsingFailure, Map[String, T]]](
-              Right(Map.empty)
-            ) { case (objEither, tup) =>
-              for {
-                obj <- objEither
-                key <- convertKeyNode(tup.getKeyNode)
-                value <- yamlToJson[T](tup.getValueNode)
-              } yield obj.updated(key, value)
-            }
-            .map(w.yobject)
+          catchNonFatal(flattener.flatten(mapping))
+            .leftMap(err => ParsingFailure(err.getMessage, err))
+            .flatMap(
+              _.getValue
+                .asScala
+                .foldLeft[Either[ParsingFailure, Map[String, T]]](
+                  Right(Map.empty)
+                ) { case (objEither, tup) =>
+                  for {
+                    obj <- objEither
+                    key <- convertKeyNode(tup.getKeyNode)
+                    value <- yamlToJson[T](tup.getValueNode)
+                  } yield obj.updated(key, value)
+                }
+                .map(w.yobject)
+            )
         case sequence: SequenceNode =>
           sequence.getValue.asScala
             .foldLeft[Either[ParsingFailure, Vector[T]]](

@@ -18,4 +18,21 @@ package tests
 
 import dev.hnaderi.yaml4s._
 
-class SnakeYamlTestSuite extends BackendTestSuite(SnakeYaml)
+class SnakeYamlTestSuite extends BackendTestSuite(SnakeYaml) {
+  test("duplicate keys return a failure instead of throwing") {
+    val result =
+      scala.util.Try(SnakeYaml.parse[YAML]("a: 1\na: 2"))
+    assert(result.isSuccess, "parse threw: " + result.failed.get)
+    val parsed = result.get
+    assert(parsed.isLeft, parsed.toString)
+    val err = parsed.left.toOption.get
+    assert(
+      err.isInstanceOf[ParsingFailure],
+      "expected ParsingFailure, got " + err.getClass.getName
+    )
+    assert(
+      err.getCause != null && err.getCause.getClass.getName.contains("DuplicateKey"),
+      "expected DuplicateKey cause, got " + String.valueOf(err.getCause)
+    )
+  }
+}
