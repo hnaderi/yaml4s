@@ -155,7 +155,7 @@ lazy val `zio-json` = module("zio-json") {
     .dependsOn(core)
     .settings(
       description := "yaml4s integration with zio-json",
-      libraryDependencies += "dev.zio" %%% "zio-json" % "1.0.0"
+      libraryDependencies += "dev.zio" %%% "zio-json" % "1.2.0"
     )
 }
 
